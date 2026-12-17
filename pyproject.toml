@@ -1,0 +1,9 @@
+[project]
+name = "vigia"
+version = "0.1.0"
+description = "Identifica oportunidades de TI em publicações do Diário Oficial da União."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
