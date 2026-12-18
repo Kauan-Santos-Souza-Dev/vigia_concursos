@@ -1,5 +1,6 @@
 """Fixtures compartilhadas: gera XMLs pequenos no formato do DOU."""
 
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -48,3 +49,43 @@ def analisar_xml(tmp_path, criar_xml):
         return analisar(agrupar_materias(publicacoes)[0])
 
     return _analisar
+
+
+TEXTO_TI = (
+    "<p>Torna pública a abertura de inscrições do concurso público para provimento de cargos.</p>"
+    "<p>Analista de Banco de Dados</p><p>Graduação</p>"
+)
+
+
+@pytest.fixture(autouse=True)
+def ambiente_isolado(tmp_path, monkeypatch):
+    """Nenhum teste usa credencial real, rede ou o banco do projeto."""
+    monkeypatch.delenv("VIGIA_TELEGRAM_TOKEN", raising=False)
+    monkeypatch.delenv("VIGIA_TELEGRAM_CHAT_ID", raising=False)
+    monkeypatch.setenv("VIGIA_DB", str(tmp_path / "teste.db"))
+
+    def _sem_rede(*args, **kwargs):
+        raise AssertionError("teste tentou acessar a rede")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _sem_rede)
+
+
+class ClienteFalso:
+    """Cliente do Telegram de mentira. `falhas`: quantos envios falham antes de passar a funcionar."""
+
+    def __init__(self, falhas=0, erro="Telegram fora do ar"):
+        self.falhas, self.erro, self.enviados, self.chamadas = falhas, erro, [], 0
+
+    def enviar(self, texto):
+        from vigia.telegram import ErroEnvio
+
+        self.chamadas += 1
+        if self.falhas > 0:
+            self.falhas -= 1
+            raise ErroEnvio(self.erro)
+        self.enviados.append(texto)
+
+
+@pytest.fixture
+def cliente():
+    return ClienteFalso()

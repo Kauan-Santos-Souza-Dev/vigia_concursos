@@ -2,3 +2,9 @@ dados/
 __pycache__/
 .pytest_cache/
 .venv/
+# Segredos e banco local (nunca versionar)
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
